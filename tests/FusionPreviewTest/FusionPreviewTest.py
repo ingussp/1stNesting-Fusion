@@ -23,6 +23,11 @@ def run(context):
             if name=='nesting_preview_tests' or name.startswith('nesting_preview_tests.'):del sys.modules[name]
         spec=importlib.util.spec_from_file_location('nesting_preview_tests',ROOT/'__init__.py',submodule_search_locations=[str(ROOT)])
         module=importlib.util.module_from_spec(spec);sys.modules[spec.name]=module;spec.loader.exec_module(module)
+        if (BASE/'tests/native-data/stock-view.json').exists():
+            checks=importlib.util.spec_from_file_location('stock_view_checks',BASE/'tests/fusion_stock_view_checks.py')
+            stocktest=importlib.util.module_from_spec(checks);checks.loader.exec_module(stocktest)
+            stocktest.run(spec.name,BASE)
+            return
         if (BASE/'tests/native-data/integration-only').exists():
             checks=importlib.util.spec_from_file_location('integration_checks',BASE/'tests/fusion_integration_checks.py')
             integration=importlib.util.module_from_spec(checks);checks.loader.exec_module(integration)
@@ -193,8 +198,10 @@ def run(context):
             result.name='1stNesting_Test_Matched'
             component=adsk.fusion.Design.cast(app.activeProduct).rootComponent.occurrences.item(0).component
             check('Paired solids reconstructed',component.bRepBodies.count==2)
-            check('Reusable offcut present',bool(component.attributes.itemByName('1stNesting','reusableAreaMm2')))
-            check('Green perimeter present',component.customGraphicsGroups.item(0).count>0)
+            offcut=next(o.component for o in cad.items(adsk.fusion.Design.cast(app.activeProduct).rootComponent.occurrences)
+                        if o.component.attributes.itemByName('1stNesting','reusableAreaMm2'))
+            check('Reusable offcut independent of parts',offcut!=component)
+            check('Green perimeter present',offcut.customGraphicsGroups.item(0).count>0)
             placements={p['id']:p for p in output['sheets'][0]['parts']}
             for body in cad.items(component.bRepBodies):
                 placement=placements[body.attributes.itemByName('1stNesting','resultPlacement').value]

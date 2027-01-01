@@ -118,6 +118,16 @@ class Preview:
         return line
 
     @staticmethod
+    def frame(graphics,group,label):
+        color=(57,117,181) if group.get('grain') else (190,62,43)
+        top=group['top'];size=group['side']
+        frame=Preview._line(graphics,[[0,top,0],[size,top,0],[size,top-size,0],[0,top-size,0],[0,top,0]],color);frame.id='perimeter'
+        matrix=adsk.core.Matrix3D.create();matrix.translation=adsk.core.Vector3D.create(0,group['labelY']/10,0)
+        caption=graphics.addText(label,'Arial',group['font']/10,matrix)
+        caption.color=adsk.fusion.CustomGraphicsSolidColorEffect.create(adsk.core.Color.create(*color,255))
+        caption.isSelectable=False
+
+    @staticmethod
     def _arrow(graphics,pose,source):
         # A single transform moves the filled arrow and its outline together.
         group=graphics.addGroup()
@@ -215,13 +225,7 @@ class Preview:
                 labels.append((target,label))
                 target.attributes.add(OWNER,'grain','X' if group['grain'] else 'None')
                 graphics=target.customGraphicsGroups.add();graphics.isSelectable=False
-                color=(57,117,181) if group['grain'] else (190,62,43)
-                top=group['top'];size=group['side']
-                frame=self._line(graphics,[[0,top,0],[size,top,0],[size,top-size,0],[0,top-size,0],[0,top,0]],color);frame.id='perimeter'
-                matrix=adsk.core.Matrix3D.create();matrix.translation=adsk.core.Vector3D.create(0,group['labelY']/10,0)
-                caption=graphics.addText(label,'Arial',group['font']/10,matrix)
-                caption.color=adsk.fusion.CustomGraphicsSolidColorEffect.create(adsk.core.Color.create(*color,255))
-                caption.isSelectable=False
+                self.frame(graphics,group,label)
                 for frame_pose in group['frames']:
                     from ..domain.placement import transform as project
                     source=sources[frame_pose['id']]

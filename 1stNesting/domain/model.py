@@ -5,7 +5,7 @@ import math
 import os
 import re
 
-DEFAULTS = dict(units='mm', language='en', margin=5., spacing=6., holeClearance=6.,
+DEFAULTS = dict(units='mm', areaUnit='m2', language='en', margin=5., spacing=6., holeClearance=6.,
                 clearanceMode='same', mode='first', fillDirection='narrow-to-wide', timeLimit=0., roundSeconds=30.,
                 threads=min(16, os.cpu_count() or 1), gpuEnabled=False, gpuDevice=-1,
                 defaultRotations='4', tolerance=.01, resolution=1., step=1,
@@ -120,7 +120,7 @@ def validate(state):
         settings[key]=number(settings[key],low,high,integer)
     for key in ('gpuEnabled','cacheRejects'):
         if not isinstance(settings[key],bool): raise ValueError('Expected boolean for '+key)
-    for key,allowed in [('units',('mm','inch')),('mode',('first','continuous')),('fillDirection',('narrow-to-wide','wide-to-narrow')),('clearanceMode',('same','custom'))]:
+    for key,allowed in [('units',('mm','inch')),('areaUnit',('m2','mm2')),('mode',('first','continuous')),('fillDirection',('narrow-to-wide','wide-to-narrow')),('clearanceMode',('same','custom'))]:
         if settings[key] not in allowed: raise ValueError('Invalid '+key)
     if not re.fullmatch('[A-Za-z-]{2,12}',str(settings['language'])): raise ValueError('Invalid language')
     rotations(settings['defaultRotations']);data['settings']=settings
@@ -157,21 +157,38 @@ def grain_rotation(part):
     return -base - (part.get('angle',0) if part.get('customAngle') else 0)
 
 
-def oriented_stock(stock):
-    """Match stockView in the editor. Keep hole indices and original geometry."""
+def sheet_source(stock,sheet):
+    """Resolve the CLI material ID, which is shared by all copies of a sheet."""
+    source=str(sheet.get('source',''))
+    for i,item in enumerate(stock,1):
+        if source==f'sheet_{i}': return item
+    for item in stock:
+        if source==item.get('id'): return item
+    return stock[0] if len(stock)==1 else {}
+
+
+def stock_transform(stock):
+    """Use one origin and grain rotation for exact CAD curves and CLI polygons."""
     outer=stock['points']
     left=min(x for x,y in outer)
     right=max(x for x,y in outer)
     bottom=min(y for x,y in outer)
     vertical=stock.get('grain')=='Y'
 
-    def orient(ring):
-        return [[round(y-bottom,6),round(right-x,6)] if vertical else
-                [round(x-left,6),round(y-bottom,6)] for x,y in ring]
+    def transform(x,y):
+        return (y-bottom,right-x) if vertical else (x-left,y-bottom)
+    return transform
 
-    points=orient(outer)
+
+def oriented_stock(stock):
+    """Match stockView in the editor. Keep hole indices and original geometry."""
+    transform=stock_transform(stock)
+    def orient(ring):
+        return [[round(v,6) for v in transform(x,y)] for x,y in ring]
+
+    points=orient(stock['points'])
     # Start a turned rectangle at the lower left without changing its winding.
-    if vertical and len(points)==4 and [0,0] in points:
+    if stock.get('grain')=='Y' and len(points)==4 and [0,0] in points:
         first=points.index([0,0])
         points=points[first:]+points[:first]
     return dict(points=points,holes=[orient(stock['holes'][i]) for i in stock['selectedHoles']],

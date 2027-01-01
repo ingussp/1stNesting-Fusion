@@ -77,7 +77,7 @@ class Controller:
         job=self.engine.session
         state=job['state']
         settings=dict(state['settings'])
-        for key in ('language','units'): settings[key]=self.state['settings'][key]
+        for key in ('language','units','areaUnit'): settings[key]=self.state['settings'].get(key,DEFAULTS[key])
         return dict(job,state=dict(state,settings=settings))
 
     def snapshot(self):

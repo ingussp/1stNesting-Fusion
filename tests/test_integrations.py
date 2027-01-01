@@ -87,11 +87,17 @@ class IntegrationTests(unittest.TestCase):
         result=report.presentation(dict(sheets=[],unplaced=[dict(source='pair')]*2),session)
         self.assertEqual(result['usedSheets'],0)
         self.assertEqual(result['waste'],0)
-        _,_,bottom,samples=annotations.annotations(result,session)
+        _,_,bottom,frame=annotations.annotations(result,session)
+        samples=frame['placements']
+        self.assertLess(frame['labelY'],bottom)
+        self.assertGreater(frame['labelY'],frame['top'])
         self.assertEqual(len(samples),2)
         for row in samples:
             self.assertEqual((row['owner'],row['count']),('pair',2))
-            self.assertLess(row['y']+row['height'],bottom)
+            self.assertLess(row['y']+row['height'],frame['top'])
+            self.assertGreater(row['y'],frame['top']-frame['side'])
+            self.assertGreater(row['x'],0)
+            self.assertLess(row['x']+row['width'],frame['side'])
         self.assertEqual(bridges.freeze(result,session)['sheets'],[])
 
     def test_reserved_area_vs_net_and_only_used_stock(self):
@@ -117,7 +123,7 @@ class IntegrationTests(unittest.TestCase):
             data=fixture()
             c.state=copy.deepcopy(data)
             data['settings'].update(fillDirection='wide-to-narrow',margin=18,units='inch',mode='continuous',
-                                    gpuDevice=3,language='lv',gpuEnabled=True,holeClearance=6.9)
+                                    gpuDevice=3,language='lv',gpuEnabled=True,holeClearance=6.9,areaUnit='mm2')
             c.accept(data)
             file=Path(tmp)/'data/preferences.json'
             saved=json.loads(file.read_text('utf8'))
@@ -129,6 +135,33 @@ class IntegrationTests(unittest.TestCase):
             self.assertEqual(second.state['parts']+second.state['stock'],[])
             self.assertIsNone(second.engine.result)
 
+    def test_area_rounding_and_change_after_job(self):
+        raw,session=sample()
+        result=report.presentation(raw,session)
+        settings=session['state']['settings']
+        self.assertEqual(settings['areaUnit'],'m2')
+        self.assertEqual(annotations.area_value(1234500,settings),('1.235','m²'))
+        self.assertEqual(annotations.area_value(2500000,settings),('2.500','m²'))
+        self.assertIn('0.008 m²',annotations.summary_lines(result,settings)[6])
+        with tempfile.TemporaryDirectory(dir=SCRATCH) as tmp:
+            c=controller.Controller(tmp)
+            c.engine.session=session
+            c.state['settings'].update(areaUnit='mm2',units='inch')
+            changed=c.display_session()
+            self.assertEqual(settings['areaUnit'],'m2')
+            display=changed['state']['settings']
+            self.assertEqual(annotations.area_value(82.5,display),('83','mm²'))
+            self.assertEqual(annotations.area_value(82.49,display),('82','mm²'))
+            summary=annotations.summary_lines(result,display)
+            for i,value in enumerate([8000,1200,1104,4000],6):
+                self.assertIn(str(value)+' mm²',summary[i])
+            self.assertIn('50.00',summary[-1])
+            svg=ET.fromstring(report.svg_report(raw,changed))
+            self.assertIn('8\u202f000 mm²',' '.join(svg.itertext()))
+            self.assertEqual(json.loads(svg.find('{*}metadata').text)['display_area_units'],'mm2')
+            c.state['settings']['areaUnit']='unsupported'
+            with self.assertRaises(ValueError):model.validate(c.state)
+
     def test_export_metadata_language_and_summary(self):
         raw,session=sample()
         session['created_at']='2026-10-15T21:15:00+03:00'
@@ -136,6 +169,7 @@ class IntegrationTests(unittest.TestCase):
         for lang in json.loads((ROOT/'ui/lng/index.json').read_text('utf8')):
             settings=dict(session['state']['settings'],units='inch',language=lang['code'])
             self.assertEqual(len(annotations.summary_lines(result,settings)),10)
+            self.assertIn('0.004 m²',annotations.summary_lines(result,settings)[-1])
             doc=ET.fromstring(report.svg_report(raw,dict(session,state=dict(session['state'],settings=settings))))
             info=json.loads(doc.find('{*}metadata').text)
             self.assertEqual(info['display_units'],'in')

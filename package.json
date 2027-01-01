@@ -1,7 +1,7 @@
 {
   "name": "1stnesting-fusion",
   "private": true,
-  "description": "Development tests for the 1stNesting Fusion add-in v1.00",
+  "description": "Development tests for the 1stNesting Fusion add-in v1.01",
   "scripts": {
     "test:gui": "node tests/gui.cjs && node tests/engine_settings.cjs && node tests/language_settings.cjs && node tests/stock_editor.cjs && node tests/part_holes.cjs && node tests/parts_actions.cjs && node tests/selection_sync.cjs && node tests/run_validation.cjs && node tests/completion.cjs && node tests/matching.cjs && node tests/bridges.cjs && node tests/grain_angle.cjs && node tests/integrations.cjs",
     "test:languages": "node tests/localization.cjs"

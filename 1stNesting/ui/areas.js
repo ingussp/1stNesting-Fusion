@@ -1,8 +1,11 @@
 'use strict';
 function areaDisplay(area) {
-    const inches=state.settings.units==='inch';
-    const value=(area||0)/(inches?25.4**2:1);
-    return value.toLocaleString(state.settings.language,{maximumFractionDigits:2})+(inches?' in²':' mm²');
+    const mm=state.settings.areaUnit==='mm2';
+    const digits=mm?0:3;
+    const value=(area||0)/(mm?1:1e6);
+    return value.toLocaleString(state.settings.language,{
+        minimumFractionDigits:digits,maximumFractionDigits:digits
+    })+(mm?' mm²':' m²');
 }
 function renderAreas(result,sheet,index) {
     const offcut=result.reusableOffcutInfo;

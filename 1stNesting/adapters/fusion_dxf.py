@@ -114,9 +114,10 @@ def document_parts(root, layout, manager):
     """Read only identified cut geometry, excluding stock and annotations."""
     expected = {tuple(sorted(p['index'] for p in g['parts'])):g['sheet'] for g in layout.groups()}
     legacy = root.attributes.itemByName(fusion_bridges.OWNER,'resultJobId')
+    def marked(component,key):
+        return getattr(component,'attributes',None) and component.attributes.itemByName(fusion_bridges.OWNER,key)
     occurrences=[o for o in items(root.occurrences)
-                 if not (getattr(o.component,'attributes',None) and
-                         o.component.attributes.itemByName(fusion_bridges.OWNER,'unplaced'))]
+                 if not marked(o.component,'unplaced') and not marked(o.component,'resultLayer')]
     for occurrence in occurrences:
         for body in items(occurrence.component.bRepBodies):
             marker = body.attributes.itemByName(fusion_bridges.OWNER,'sourcePartIndices')
@@ -137,7 +138,9 @@ def document_parts(root, layout, manager):
     # Older 2D results were drawn as named straight-line sketches only.
     if legacy:
         for i,occurrence in enumerate(occurrences):
-            sketches = iter(items(occurrence.component.sketches)[1:])
+            # Older results stored the sheet boundary before any 2D parts.
+            start=0 if marked(occurrence.component,'partSheet') else 1
+            sketches = iter(items(occurrence.component.sketches)[start:])
             for ids,sheet in list(expected.items()):
                 part = layout.parts[ids[0]]
                 if sheet!=i or part.get('snapshot') or part.get('profileSnapshot'):

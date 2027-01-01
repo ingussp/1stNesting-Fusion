@@ -21,6 +21,16 @@ def _pack(entries,spacing):
     raise ValueError('Could not pack preview square')
 
 
+def pack_square(entries,spacing=4.):
+    """Frame a shelf layout with the same margin in preview and result views."""
+    side,placed=_pack(entries,spacing)
+    margin=max(4.,side*.025)
+    for row in placed:
+        row['x']+=margin
+        row['y']-=margin
+    return dict(side=side+2*margin,placements=placed)
+
+
 def layout(parts,spacing=4.):
     """Pack each active row once, with texture parts below ordinary parts.
 
@@ -38,17 +48,13 @@ def layout(parts,spacing=4.):
         width=max(x for x,y in rings[0]);height=max(y for x,y in rings[0])
         key = 'matched' if p.get('kind')=='match' and not grain else grain
         subsets[key].append(dict(id=p['id'],width=width,height=height,angle=angle,offset=offset))
-    groups=[];top=0.
+    groups=[]
     for grain in (False,True,"matched"):
         entries=subsets[grain]
         if not entries:continue
-        side,placed=_pack(entries,spacing);margin=max(4.,side*.025);size=side+2*margin
-        font=size*.035
-        if groups:
-            upper=groups[-1];top=upper['top']-upper['side']-max(size*.18,60.)
-        group=dict(grain=grain is True,key='perimeter.matched' if grain=='matched' else 'perimeter.with_grain' if grain else 'perimeter.without_grain',
-                   side=size,top=top,labelY=top+font*1.7,font=font,placements=[])
-        for p in placed:group['placements'].append(dict(p,x=p['x']+margin,y=p['y']+top-margin))
+        group=pack_square(entries,spacing)
+        group.update(grain=grain is True,key='perimeter.matched' if grain=='matched' else
+                     'perimeter.with_grain' if grain else 'perimeter.without_grain')
         groups.append(group)
     # Captions share a world-space size, so a small second group remains
     # readable when both groups are fitted into the same viewport.
@@ -56,8 +62,7 @@ def layout(parts,spacing=4.):
         font=max(g['side'] for g in groups)*.035
         for index,g in enumerate(groups):
             anchor=0. if index==0 else groups[index-1]['top']-groups[index-1]['side']-max(g['side']*.18,font*2.5,60.)
-            delta=anchor-g['top']
-            for p in g['placements']:p['y']+=delta
+            for p in g['placements']:p['y']+=anchor
             g.update(top=anchor,font=font,labelY=anchor+font*1.7)
     expand_preview(groups,{p['id']:p for p in parts})
     return groups

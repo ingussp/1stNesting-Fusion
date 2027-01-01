@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const escapeHTML=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const defaults={units:'mm',language:'en',margin:5,spacing:6,holeClearance:6,clearanceMode:'same',mode:'first',fillDirection:'narrow-to-wide',timeLimit:0,roundSeconds:30,threads:Math.min(16,navigator.hardwareConcurrency||1),gpuEnabled:false,gpuDevice:-1,defaultRotations:'4',tolerance:0.01,resolution:1,step:1,cacheRejects:true,curveTolerance:0.3,batchSize:65536};
+const defaults={units:'mm',areaUnit:'m2',language:'en',margin:5,spacing:6,holeClearance:6,clearanceMode:'same',mode:'first',fillDirection:'narrow-to-wide',timeLimit:0,roundSeconds:30,threads:Math.min(16,navigator.hardwareConcurrency||1),gpuEnabled:false,gpuDevice:-1,defaultRotations:'4',tolerance:0.01,resolution:1,step:1,cacheRejects:true,curveTolerance:0.3,batchSize:65536};
 const initialLanguage=new URLSearchParams(location.search).get('lang');if(window.CATALOGS?.[initialLanguage])defaults.language=initialLanguage;
 let state={schema:1,parts:[],stock:[],settings:{...defaults},result:null,job:{status:'idle'},capabilities:[],engineVersion:''};
 let selected=new Set(),stockSelected=null,dialogSave=null,connected=false,requestId=0,pending=new Map(),tab='parts';
@@ -182,6 +182,7 @@ function settings(){
         ${field('curveTolerance','contact_simplification',current.curveTolerance)}
         ${field('batchSize','batch_size',current.batchSize)}
         ${selectField('cacheRejects','cache_rejects',[[true,t('on')],[false,t('off')]],current.cacheRejects)}
+        ${selectField('areaUnit','sheet_area',[['m2','m²'],['mm2','mm²']],current.areaUnit)}
         <div class="language-field">
             <span id="language-label" data-t="settings.language"></span>
             <button type="button" id="choose-language" aria-haspopup="dialog" aria-controls="language-dialog"
@@ -195,6 +196,7 @@ function settings(){
             step:number(f.get('step'),1,100000,true),
             curveTolerance:number(f.get('curveTolerance'),0,1e6),
             batchSize:number(f.get('batchSize'),256,262144,true),
+            areaUnit:f.get('areaUnit'),
             cacheRejects:f.get('cacheRejects')==='true'
         };
         angles(patch.defaultRotations);

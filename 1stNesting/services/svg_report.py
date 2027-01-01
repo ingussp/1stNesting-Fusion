@@ -5,7 +5,8 @@ import json
 import math
 import unicodedata
 
-from ..domain.model import inside
+from ..domain.model import inside, sheet_source
+from ..domain.result_view import area_line, area_value
 from ..i18n import text
 
 INK = '#172d40'
@@ -134,7 +135,7 @@ class Report:
         return decimal(value/self.factor, 4 if self.factor != 1 else 3)
 
     def area(self, value):
-        return decimal(value/self.factor**2) + ' ' + self.unit + '²'
+        return ' '.join(area_value(value,self.settings,group=True))
 
     def dimensions(self, item):
         l,b,r,t = bounds(item)
@@ -256,21 +257,13 @@ class Report:
         add('</g>')
         return tx,ty
 
-    def stock_item(self, sheet):
-        # The CLI names input materials sheet_1, sheet_2, ... across copies.
-        source = str(sheet.get('source',''))
-        for i,item in enumerate(self.stock,1):
-            if source in (f'sheet_{i}',item.get('id')):
-                return item
-        return self.stock[0] if len(self.stock)==1 else {}
-
     def sheet(self, sheet, index, y):
         add = self.out.append
         groups = defaultdict(list)
         for part in sheet.get('parts',[]):
             groups[str(part['source'])].append(part)
         keys = sorted(groups,key=self.numbers.get)
-        stock = self.stock_item(sheet)
+        stock = sheet_source(self.stock,sheet)
         name = stock.get('name','')
         title = f"{self.tr('sheet')} {index+1:02} / {len(self.data['sheets']):02}"
         if name and name not in ('Sheet',self.tr('sheet')):
@@ -330,7 +323,7 @@ class Report:
             y = self.sheet(sheet,index,y)+30
         if not self.offcut or not self.offcut['area']:
             language = self.settings.get('language','en')
-            message = (text('result_info_single_piece_offcut',language,0.,self.unit+'²',0.)
+            message = (area_line('result_info_single_piece_offcut',self.settings,0.,0.)
                        if self.offcut else text('result_info_single_piece_offcut_unavailable',language))
             add(label(40,y+12,message,15,MUTED,500,limit=1090))
             y += 38
@@ -356,7 +349,7 @@ class Report:
         print_css = ('<style>@page{size:A4 '+('landscape' if landscape else 'portrait')+
                      ';margin:10mm}@media print{svg{display:block;margin:auto;width:'+str(WIDTH*fit)+'mm;height:'+str(height*fit)+'mm}}</style>')
         metadata = dict(job_id=self.data['job_id'], created_at=self.created,
-                        units='mm', display_units=self.unit, placed=self.placed, unplaced=self.pending,
+                        units='mm', display_units=self.unit, display_area_units=self.settings.get('areaUnit','m2'), placed=self.placed, unplaced=self.pending,
                         used_sheets=self.data['usedSheets'], sheet_area=self.data['sheetArea'],
                         part_area=self.data['occupiedArea'],net_area=self.data['netArea'],
                         utilisation=self.data['utilisation'],waste=self.data['waste'],

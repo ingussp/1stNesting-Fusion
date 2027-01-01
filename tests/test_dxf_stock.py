@@ -1,4 +1,5 @@
 import importlib
+import json
 import math
 from pathlib import Path
 import sys
@@ -48,6 +49,28 @@ class DXFStockTests(unittest.TestCase):
         self.assertAlmostEqual(model.area(s['points']),7200)
         self.assertAlmostEqual(sum(model.area(h) for h in s['holes']),math.pi*164,delta=1)
 
+        curves=s['dxfContours']
+        self.assertEqual([len(c) for c in curves],[6,1,1])
+        self.assertEqual([c[0]['radius'] for c in curves[1:]],[10,8])
+        s.update(grain='Y',selectedHoles=[1])
+        job,session=model.make_job(self.state(s),'test')
+        self.assertNotIn('dxfContours',json.dumps(job))
+        restored=json.loads(json.dumps(session))['state']['stock']
+        stock=model.sheet_source(restored,dict(source='sheet_1'))
+        self.assertEqual(stock['dxfContours'],curves)
+        self.assertEqual(model.stock_transform(stock)(*curves[2][0]['points'][0]),(30,80))
+        self.assertEqual(len(job['sheets'][0]['holes']),1)
+
+    def test_true_inch_circle_and_ellipse(self):
+        s=self.read(poly([[3,4],[8,4],[8,8],[3,8]])+
+                    [(0,'ELLIPSE'),(10,4.5),(20,6),(11,1),(21,0),(40,.5),
+                     (0,'CIRCLE'),(10,7),(20,6),(40,.5)],units=1)
+        ellipse,circle=[loop[0] for loop in s['dxfContours'][1:]]
+        self.assertEqual((ellipse['type'],circle['type']),('ellipse','circle'))
+        self.assertAlmostEqual(circle['radius'],12.7)
+        self.assertAlmostEqual(circle['points'][0][0],101.6)
+        self.assertAlmostEqual(ellipse['points'][2][1],63.5)
+
     def test_inch_units_are_normalized_to_mm(self):
         s=self.read(poly([[3,4],[5,4],[5,5],[3,5]]),units=1)
         self.assertAlmostEqual(s['width'],50.8);self.assertAlmostEqual(s['height'],25.4)
@@ -56,12 +79,15 @@ class DXFStockTests(unittest.TestCase):
     def test_bulge_and_arc_tessellation(self):
         s=self.read([(0,'LWPOLYLINE'),(90,2),(70,1),(10,0),(20,0),(42,1),(10,20),(20,0),(42,1)])
         self.assertAlmostEqual(model.area(s['points']),math.pi*100,delta=1)
+        self.assertEqual([c['sweep'] for c in s['dxfContours'][0]],[math.pi,math.pi])
         s=self.read([(0,'ARC'),(10,0),(20,0),(40,10),(50,0),(51,180),(0,'LINE'),(10,-10),(20,0),(11,10),(21,0)])
         self.assertAlmostEqual(model.area(s['points']),math.pi*50,delta=1)
+        self.assertEqual([c['type'] for c in s['dxfContours'][0]],['arc','line'])
 
     def test_ellipse_and_legacy_polyline(self):
         s=self.read([(0,'ELLIPSE'),(10,20),(20,30),(11,10),(21,0),(40,.5),(41,0),(42,2*math.pi)])
         self.assertAlmostEqual(model.area(s['points']),math.pi*50,delta=1)
+        self.assertEqual([c['type'] for c in s['dxfContours'][0]],['ellipse'])
         entities=[(0,'POLYLINE'),(70,1)]+[pair for x,y in OUTER for pair in ((0,'VERTEX'),(10,x),(20,y),(30,0))]+[(0,'SEQEND')]
         self.assertEqual(self.read(entities)['points'],OUTER)
 

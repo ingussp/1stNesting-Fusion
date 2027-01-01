@@ -1,6 +1,6 @@
 # 1stNesting for Autodesk Fusion
 
-Autodesk Fusion add-in **v1.00** for Windows, based on the [1st Nesting FreeCAD workbench](https://github.com/ingussp/1st-Nesting-Freecad).
+Autodesk Fusion add-in **v1.01** for Windows, based on the [1st Nesting FreeCAD workbench](https://github.com/ingussp/1st-Nesting-Freecad).
 
 ## Versioning
 
@@ -43,7 +43,7 @@ Before each nesting run and GPU query, the add-in compares numeric components of
 1. Clone or download this repository to a local folder that Fusion can read and write.
 2. Open Fusion and **Utilities → Add-Ins → Scripts and Add-Ins** (`Shift+S`).
 3. Choose **+ → Script or add-in from device** and select this repository's **`1stNesting`** folder.
-4. Run **1stNesting**, version **1.00**. The Utilities toolbar contains the nesting command and settings.
+4. Run **1stNesting**, version **1.01**. The Utilities toolbar contains the nesting command and settings.
 
 Automatic startup registers the toolbar commands without opening the panel while Fusion is still initializing. Click the nesting command when you want to begin. Running the add-in manually from Scripts and Add-Ins opens the panel immediately.
 
@@ -122,7 +122,11 @@ When a run finishes, a small dialog reports the duration in minutes and seconds.
 
 A matched group has a green outline and one shared direction arrow when grain is enabled. Part hole marks follow a rigid turn by matching projected contours. If the projection changes or the match is ambiguous the turn is rejected. Clear the marks before rotating onto another face, then mark the new openings.
 
-The separate result tab shows a summary and one red-outlined example per unplaced source with its count. Selecting a sample selects its source row or texture group. Select the corresponding row while the result tab is active to highlight the sample. These examples are excluded from DXF and bridge operations.
+In the separate result tab, use the browser eye icons to show or hide parts, sheet boundaries, the green single-piece offcut and the result summary independently. Newly imported DXF stock keeps its original lines, circles, arcs and ellipses for the CAD sketch. The nesting engine uses sampled contours and only the selected stock openings.
+
+Unplaced parts share a red square frame with a heading above it, as in the preview. Each source appears once with its quantity in the browser. Selecting a sample selects its source row or texture group. Select the corresponding row while the result tab is active to highlight the sample. These examples are excluded from DXF and bridge operations.
+
+Choose **Settings → Sheet area** to display areas in m² (default, three decimal places) or mm² (rounded to whole numbers). This applies to the result panel, newly opened result tabs and SVG reports, independently of length units. It does not change percentages or the underlying geometry.
 
 Occupied area subtracts only marked openings. Net area subtracts every physical through-hole. Both percentages use the area of sheets with placements, excluding selected stock openings. Waste is the complement of occupied utilisation on used sheets. The largest reusable offcut is displayed independently.
 

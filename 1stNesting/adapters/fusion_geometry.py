@@ -423,10 +423,10 @@ class Geometry:
         sources={p['id']:p for p in session['state']['parts']}
         part_index=0
         for index,(sheet,offset) in enumerate(zip(result['sheets'],sheet_offsets(result['sheets']))):
-            occurrence=design.rootComponent.occurrences.addNewComponent(adsk.core.Matrix3D.create());component=occurrence.component;component.name=text('sheet',session['state']['settings']['language'])+' '+str(index+1)
-            sketch=component.sketches.add(component.xYConstructionPlane);sketch.name=text('sheet_boundary',session['state']['settings']['language'])
-            self.draw_ring(sketch,[[x+offset,y] for x,y in sheet['points']])
-            for h in sheet.get('holes',[]): self.draw_ring(sketch,[[x+offset,y] for x,y in h])
+            component=design.rootComponent.occurrences.addNewComponent(adsk.core.Matrix3D.create()).component
+            language=session['state']['settings']['language']
+            component.name=text('sheet',language)+' '+str(index+1)+' · '+text('parts',language)
+            component.attributes.add('1stNesting','partSheet',str(index))
             for placement in sheet.get('parts',[]):
                 source=sources[str(placement['source'])]
                 key=source.get('snapshot') or source.get('profileSnapshot')
@@ -442,17 +442,6 @@ class Geometry:
                     self.draw_ring(profile,[[x+offset,y] for x,y in placement['points']])
                     for h in placement.get('holes',[]): self.draw_ring(profile,[[x+offset,y] for x,y in h])
                 part_index+=1
-            from ..domain.offcut import reusable_offcut
-            offcut=result.get('reusableOffcutInfo') or reusable_offcut(result)
-            if offcut and offcut['sheetIndex']==index:
-                graphics=component.customGraphicsGroups.add()
-                graphics.id='reusable-offcut'
-                graphics.isSelectable=False
-                for contour in [offcut['points']]+offcut['holes']:
-                    points=[[x+offset,y,.05] for x,y in contour]
-                    Preview._line(graphics,points+[points[0]],(0,166,102),3)
-                component.attributes.add('1stNesting','reusableAreaMm2',str(offcut['area']))
-                component.attributes.add('1stNesting','reusableMinWidthMm',str(offcut['minWidthMm']))
         from .result_view import draw
         right,top,bottom=draw(self,design.rootComponent,result,session)
         camera=app.activeViewport.camera

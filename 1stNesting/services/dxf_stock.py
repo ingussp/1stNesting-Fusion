@@ -3,6 +3,8 @@
 Supports lines, circular/elliptic arcs and 2D polylines (including bulges).
 Unknown geometry and ambiguous topology fail rather than dropping boundaries.
 Coordinates are converted to mm before tessellation and endpoint stitching.
+Keep exact curves beside each sampled loop for the result sketch. Only the
+sampled loops are submitted to the nesting engine.
 """
 import hashlib
 import math
@@ -31,10 +33,12 @@ def _arc(center,radius,start,sweep,tolerance):
 
 
 def _polyline(vertices,closed,tolerance):
-    result=[]
+    result=[];curves=[]
     for index in range(len(vertices) if closed else len(vertices)-1):
         a,bulge=vertices[index];b,_=vertices[(index+1)%len(vertices)]
-        if abs(bulge)<1e-12: segment=[a,b]
+        if abs(bulge)<1e-12:
+            segment=[a,b]
+            if a!=b: curves.append(dict(type='line',points=[a,b]))
         else:
             chord=math.dist(a,b)
             if chord<1e-9: raise ValueError('Degenerate DXF bulge')
@@ -42,30 +46,35 @@ def _polyline(vertices,closed,tolerance):
                     (a[1]+b[1])/2+(b[0]-a[0])*(1-bulge*bulge)/(4*bulge)]
             segment=_arc(center,math.dist(a,center),math.atan2(a[1]-center[1],a[0]-center[0]),4*math.atan(bulge),tolerance)
             segment[0]=a;segment[-1]=b
+            curves.append(dict(type='arc',points=[center,a],sweep=4*math.atan(bulge)))
         result.extend(segment if not result else segment[1:])
     if not result: raise ValueError('DXF polyline has too few vertices')
-    return result
+    return result,curves
 
 
 def _join(chains,tolerance):
     """Every open endpoint must have exactly one continuation, in either order."""
     loops=[];remaining=[]
-    for chain in chains:
-        if math.dist(chain[0],chain[-1])<=tolerance: loops.append(ring(chain))
-        else: remaining.append(chain)
+    for chain,curves in chains:
+        if math.dist(chain[0],chain[-1])<=tolerance: loops.append((ring(chain),curves))
+        else: remaining.append((chain,curves))
     while remaining:
-        result=list(remaining.pop(0))
+        chain,curves=remaining.pop(0)
+        result=list(chain)
         while math.dist(result[0],result[-1])>tolerance:
             matches=[]
-            for i,chain in enumerate(remaining):
+            for i,(chain,_) in enumerate(remaining):
                 if math.dist(result[-1],chain[0])<=tolerance: matches.append((i,False))
                 if math.dist(result[-1],chain[-1])<=tolerance: matches.append((i,True))
             if len(matches)!=1: raise ValueError('Open or branching DXF contour')
-            index,reverse=matches[0];chain=remaining.pop(index)
+            index,reverse=matches[0];chain,segments=remaining.pop(index)
+            # Sketch curves keep their DXF sweep and endpoints. Only the sampled
+            # polygon needs a consistent traversal order.
+            curves.extend(segments)
             if reverse: chain=list(reversed(chain))
             result.extend(chain[1:])
             if len(result)>20000: raise ValueError('DXF contour point limit exceeded')
-        loops.append(ring(result))
+        loops.append((ring(result),curves))
     return loops
 
 
@@ -101,17 +110,26 @@ def read_stock(filename,tolerance=.01):
             raise ValueError('Non-XY DXF extrusion is not supported')
         if kind=='LINE':
             if abs(n(30)-n(31))>1e-7: raise ValueError('Non-planar DXF line')
-            chains.append([point(),point(11,21)])
+            segment=[point(),point(11,21)]
+            chains.append((segment,[dict(type='line',points=segment)]))
         elif kind in ('CIRCLE','ARC'):
             start=math.radians(n(50));sweep=TAU if kind=='CIRCLE' else (math.radians(n(51))-start)%TAU
             if sweep<1e-12: raise ValueError('Degenerate DXF arc')
-            chains.append(_arc(point(),n(40)*scale,start,sweep,tolerance))
+            center=point();radius=n(40)*scale
+            sampled=_arc(center,radius,start,sweep,tolerance)
+            curve=(dict(type='circle',points=[center],radius=radius) if kind=='CIRCLE' else
+                   dict(type='arc',points=[center,sampled[0]],sweep=sweep))
+            chains.append((sampled,[curve]))
         elif kind=='ELLIPSE':
             center=point();axis=point(11,21);radius=math.hypot(*axis);ratio=n(40)
             if radius<=0 or not 0<ratio<=1 or abs(n(31))>1e-9: raise ValueError('Invalid planar DXF ellipse')
             start=n(41);sweep=(n(42,str(TAU))-start)%TAU or TAU
             sampled=_arc([0,0],radius,start,sweep,tolerance)
-            chains.append([[center[0]+x*axis[0]/radius-y*axis[1]*ratio/radius,center[1]+x*axis[1]/radius+y*axis[0]*ratio/radius] for x,y in sampled])
+            outline=[[center[0]+x*axis[0]/radius-y*axis[1]*ratio/radius,
+                      center[1]+x*axis[1]/radius+y*axis[0]*ratio/radius] for x,y in sampled]
+            major=[center[0]+axis[0],center[1]+axis[1]]
+            minor=[center[0]-axis[1]*ratio,center[1]+axis[0]*ratio]
+            chains.append((outline,[dict(type='ellipse',points=[center,major,minor],start=start,sweep=sweep)]))
         elif kind in ('LWPOLYLINE','POLYLINE'):
             flags=int(n(70));vertices=[]
             if kind=='POLYLINE':
@@ -133,7 +151,9 @@ def read_stock(filename,tolerance=.01):
         else: raise ValueError('Unsupported DXF geometry: '+kind)
     loops=_join(chains,max(1e-6,min(tolerance*.01,1e-4)))
     if not loops: raise ValueError('No closed outer DXF contour')
-    loops.sort(key=area,reverse=True);outer=loops[0];holes=loops[1:]
+    loops.sort(key=lambda pair:area(pair[0]),reverse=True)
+    polygons,contours=zip(*loops)
+    outer,*holes=polygons
     # Disconnected islands / overlapping contours must never silently become holes.
     for index,hole in enumerate(holes):
         if not all(inside(p,outer) for p in hole): raise ValueError('DXF has more than one outer contour')
@@ -143,7 +163,9 @@ def read_stock(filename,tolerance=.01):
             if other is not outer and (inside(hole[0],other) or inside(other[0],hole)):
                 raise ValueError('Nested DXF hole islands are ambiguous')
     ox=min(x for x,y in outer);oy=min(y for x,y in outer)
-    normalized=[[[round(x-ox,8),round(y-oy,8)] for x,y in loop] for loop in loops]
-    return dict(id=uuid.uuid4().hex,name=path.stem,sourceId=hashlib.sha256(raw).hexdigest(),kind='offcut',
+    normalized=[[[round(x-ox,8),round(y-oy,8)] for x,y in loop] for loop in [outer]+holes]
+    exact=[[dict(curve,points=[[x-ox,y-oy] for x,y in curve['points']]) for curve in curves]
+           for curves in contours]
+    return dict(id=uuid.uuid4().hex,name=path.stem,sourceId=hashlib.sha256(raw).hexdigest(),kind='offcut',dxfContours=exact,
                 quantity=1,grain='None',points=normalized[0],holes=normalized[1:],selectedHoles=[],
                 width=max(x for x,y in outer)-ox,height=max(y for x,y in outer)-oy)
