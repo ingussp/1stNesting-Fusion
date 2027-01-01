@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>1st Nesting · Fusion</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="brand"><span class="mark">1</span><div><strong>1st Nesting</strong><small>AUTODESK FUSION</small></div></div><div class="header-actions"><span id="connection" class="badge">Connecting…</span><button data-action="settings" aria-label="Settings" data-t-aria="settings" title="Settings" data-t-title="settings">⚙</button></div></header>
+<nav aria-label="Workspace" data-t-aria="workspace"><button data-tab="parts" class="active">01 <span data-t="parts">Parts</span><span id="part-count" class="count">0</span></button><button data-tab="stock">02 <span data-t="materials">Materials</span><span id="stock-count" class="count">0</span></button><button data-tab="nest">03 <span data-t="nesting">Nesting</span></button><button data-tab="result">04 <span data-t="results">Results</span></button></nav>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<main>
+<section data-page="parts"><div class="section-title"><div><h1 data-t="selected_parts">Selected parts</h1><p data-t="parts_hint">Prepare quantities, rotation rules and texture direction.</p></div><button data-action="add_selected" class="accent" data-t="add_selected">Add selected</button></div>
+<div class="toolbar"><button data-action="import_dxf" data-t="import_dxf">Import DXF</button><button data-action="import_svg" data-t="import_svg">Import SVG</button><span class="spacer"></span><button data-action="select_all" data-t="select_all">Select/deselect all</button><button data-action="remove_parts" data-t="remove_selected">Remove selected</button></div>
+<div id="thickness-warning" class="warning" hidden></div>
+<div class="table-wrap"><table id="parts-table"><thead><tr><th aria-label="Select" data-t-aria="select"></th><th>#</th><th data-t="body">Body</th><th data-t="qty">Qty</th><th data-t="rotations">Rotations</th><th data-t="grain_direction">Texture direction</th><th data-t="custom_angle">Custom angle</th><th data-t="thickness">Thickness</th></tr></thead><tbody></tbody></table><div id="parts-empty" class="empty"><div class="empty-icon">▱</div><h2 data-t="no_parts">No parts yet</h2><p data-t="select_hint">Select bodies or sketch profiles in Fusion, then choose Add selected.</p></div></div>
+<div id="parts-bottom-actions" class="toolbar parts-bottom-actions" hidden></div>
+<div class="card"><h2 data-t="selection_tools">Selection tools</h2><div class="toolbar"><label><span data-t="rotate">Rotate</span><select id="rotate-axis"><option>X</option><option>Y</option><option>Z</option></select></label><select id="rotate-angle" aria-label="Rotation angle" data-t-aria="rotation_angle"><option>90</option><option selected>180</option></select><button data-action="rotate" data-t="apply">Apply</button><button data-action="clear_selection" data-t="clear_all">Clear all</button><span class="divider"></span><label><span data-t="grain_direction">Texture direction</span><select id="bulk-grain"><option value="None">—</option><option>X</option><option>Y</option></select></label><button data-action="grain" data-t="apply">Apply</button><button data-action="angle" data-t="set_custom_angle">Set custom angle</button></div><div class="toolbar"><button data-action="holes" data-t="mark_holes_button" data-t-title="mark_holes_tooltip">Mark selected part holes</button><button data-action="matching" data-t="match_texture">Match texture</button><button data-action="bridges" data-t="bridge.title">Create bridges</button></div></div>
+<div class="card"><div class="card-heading"><h2 data-t="preview">Contour preview</h2><span class="muted" data-t="preview_hint">Select a row to inspect its contour.</span></div><svg id="part-preview" class="canvas" role="img" aria-label="Selected part contour" data-t-aria="selected_contour" viewBox="0 0 600 220"></svg></div></section>
+<section data-page="stock" hidden><div class="section-title"><div><h1 data-t="sheet_offcut_materials">Sheets & offcuts</h1><p data-t="stock_hint">Define the available material and local texture direction.</p></div></div>
+<div class="toolbar stock-actions">
+  <button data-action="add_stock" class="accent" data-t="add">Add</button>
+  <button data-action="import_stock" data-t="add_dxf_offcut">Add DXF offcut</button>
+  <button data-action="edit_stock" data-t="edit">Edit</button>
+  <button data-action="remove_stock" data-t="remove">Remove</button>
+</div>
+<div class="table-wrap"><table id="stock-table"><thead><tr><th></th><th data-t="material">Material</th><th data-t="dimensions">Dimensions</th><th data-t="count">Count</th><th data-t="texture">Texture</th><th data-t="move">Move</th></tr></thead><tbody></tbody></table><div id="stock-empty" class="empty"><div class="empty-icon">▧</div><h2 data-t="no_stock">No material added</h2><p data-t="stock_empty_hint">Add rectangular sheets or import irregular DXF offcuts.</p></div></div>
+<div class="card clearance-card" id="stock-clearance">
+  <h2 data-t="hole_clearance">Hole-to-part clearance</h2>
+  <select id="clearance-mode" data-t-aria="clearance_mode">
+    <option value="same" data-t="same_spacing">Same as part spacing</option>
+    <option value="custom" data-t="custom">Custom</option>
+  </select>
+  <div class="clearance-value"><input id="hole-clearance" inputmode="decimal" data-setting="holeClearance" data-dimension data-t-aria="clearance"><span class="muted"></span></div>
+</div>
+<div class="card" id="stock-preview-card" hidden><div class="card-heading"><h2 id="stock-preview-name"></h2></div><svg id="stock-preview" class="canvas stock-canvas" role="img" data-t-aria="sheet_or_offcut"></svg></div></section>
+<section data-page="nest" hidden><div class="section-title"><div><h1 data-t="nesting">Nesting</h1></div><div class="muted" id="job-summary"><span data-t="parts">Parts</span><strong class="count" id="job-parts"></strong><span data-t="sheets">Sheets</span><strong class="count" id="job-stock"></strong></div></div><div class="nest-settings">
+<div class="card sheet-settings"><h2 data-t="sheet_settings">Sheet settings</h2><div class="form-grid"><label><span data-t="units">Units</span><select id="units"><option value="mm">mm</option><option value="inch">in</option></select></label><label><span data-t="sheet_margin">Sheet margin</span><input data-setting="margin" data-dimension inputmode="decimal" value="5"></label><label><span data-t="part_spacing">Part spacing</span><input data-setting="spacing" data-dimension inputmode="decimal" value="6"></label></div></div>
+<div class="card"><h2 data-t="search_mode" id="search-mode-title">Search mode</h2><div class="form-grid"><div><select data-setting="mode" aria-labelledby="search-mode-title"><option value="first" data-t="fast">Fast</option><option value="continuous" data-t="continuous">Continuous</option></select><p class="hint" data-t="nest_hint">Choose how the engine searches.</p></div><label><span data-t="fill_direction">Fill direction</span><select data-setting="fillDirection"><option value="narrow-to-wide" data-t="fill_direction_narrow_to_wide">Narrow to wide</option><option value="wide-to-narrow" data-t="fill_direction_wide_to_narrow">Wide to narrow</option></select></label><label><span data-t="time_limit">Time limit (seconds)</span><input data-setting="timeLimit" inputmode="decimal" value="0"></label><label><span data-t="round_seconds">Continuous round (seconds)</span><input data-setting="roundSeconds" inputmode="decimal" value="30"></label></div><p class="hint" data-t="unlimited_hint">Continuous: 0 seconds means unlimited. Cancel keeps the latest valid layout.</p></div>
+<div class="card"><h2 data-t="hardware">CPU/GPU settings</h2><div class="form-grid"><label><span data-t="cpu_cores">CPU cores</span><select data-setting="threads" id="threads"></select></label><label><span data-t="opencl_gpu">OpenCL GPU</span><select data-setting="gpuEnabled"><option value="false" data-t="off">Off</option><option value="true" data-t="on">On</option></select></label><label><span data-t="gpu_device">GPU device</span><select data-setting="gpuDevice" id="gpu-device"><option value="-1" data-t="automatic">Automatic</option></select></label></div><div class="toolbar"><button data-action="gpus" data-t="show_gpus">Show GPUs</button><span id="gpu-info" class="hint" data-t="gpu_hint">Device discovery runs only when requested.</span></div></div>
+</div></section>
+<section data-page="result" hidden><div class="section-title"><div><h1 data-t="results">Results</h1><p id="result-caption" data-t="result_hint">Your latest validated nesting layout appears here.</p></div><select id="result-sheet" aria-label="Result sheet" data-t-aria="result_sheet"></select></div><div id="result-empty" class="empty"><div class="empty-icon">▦</div><h2 data-t="no_result">No result yet</h2><p data-t="run_hint">Add parts and material, then run nesting.</p><button data-action="export_dxf">Export DXF</button></div><div id="result-content" hidden><div id="result-metrics" class="metrics"></div><div id="result-area-info" class="metrics"></div><div id="missing-parts" class="toolbar" hidden></div><p id="sheet-area-info" class="hint"></p><svg id="result-preview" class="canvas result-canvas" role="img" aria-label="Nesting layout" data-t-aria="layout" viewBox="0 0 800 500"></svg><div class="toolbar"><button data-action="show_result" data-t="show_in_fusion">Show result in a separate tab</button><button data-action="export_svg" data-t="export_nesting_result_to_svg">Export nesting result to SVG</button><button data-action="export_dxf">Export DXF</button><button data-action="bridges" data-t="bridge.title">Cutting bridges</button></div><div id="result-legend"></div></div></section>
+</main>
+<footer><div class="job-status"><span id="status-dot"></span><span id="job-status" role="status" data-t="ready">Ready</span><progress id="progress" hidden></progress></div><div class="toolbar"><button hidden data-action="diagnostics" data-t="diagnostics">Diagnostics</button><button id="cancel" data-action="cancel" disabled data-t="common.cancel">Cancel</button><button id="run" data-action="run" class="accent" data-t="run_nesting">Run nesting</button></div></footer>
+<dialog id="completion" aria-labelledby="completion-title" aria-describedby="completion-time">
+  <form method="dialog">
+    <h2 id="completion-title"></h2>
+    <div class="completion-duration" dir="ltr">
+      <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2"/>
+      </svg>
+      <span id="completion-time"></span>
+    </div>
+    <button class="accent" type="submit" data-t="common.ok" autofocus>OK</button>
+  </form>
+</dialog>
+<dialog id="modal"><form id="modal-form"><div class="dialog-heading"><h2 id="dialog-title"></h2><button type="button" data-action="close_dialog" aria-label="Close" data-t-aria="close">×</button></div><div id="dialog-body"></div><div id="dialog-error" role="alert" hidden></div><div class="dialog-footer"><button type="button" data-action="close_dialog" data-t="common.cancel">Cancel</button><button type="submit" id="dialog-save" class="accent" data-t="save">Save</button></div></form></dialog>
+<dialog id="language-dialog" aria-labelledby="language-title">
+  <div class="dialog-heading">
+    <h2 id="language-title" data-t="settings.language"></h2>
+    <button id="language-close" type="button" data-t-aria="close">×</button>
+  </div>
+  <div class="language-filter">
+    <input type="search" id="language-search" data-t-aria="settings.search" dir="auto" autocomplete="off" autofocus>
+    <output id="language-count" for="language-search" dir="ltr"></output>
+  </div>
+  <div id="language-grid" dir="ltr"></div>
+</dialog>
+<script src="language_settings.js"></script><script src="catalogs.js"></script><script src="contour_editor.js"></script><script src="stock_editor.js"></script><script src="vendor/clipper.js"></script><script src="match_geometry.js"></script><script src="grain_angle.js"></script><script src="match.js"></script><script src="bridge_geometry.js"></script><script src="bridges.js"></script><script src="areas.js"></script><script src="engine_settings.js"></script><script src="app.js"></script></body></html>

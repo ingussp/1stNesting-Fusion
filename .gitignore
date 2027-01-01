@@ -1,0 +1,25 @@
+# Local designs, frozen geometry, preferences, sessions and CLI jobs
+/1stNesting/data/
+
+# Generated verification files
+/tests/scratch/
+/tests/native-data/
+/tests/last-engine-result.json
+/tests/LOCALIZATION_RESULTS.json
+/INTEGRATION_RESULTS.json
+/INTEGRATION-REPORT.svg
+/FUSION-result.png
+/work/
+
+# Development dependencies and interpreter caches
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.vscode/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db

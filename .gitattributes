@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.cjs text eol=lf
+*.json text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.svg text eol=lf
+*.exe binary
+*.png binary
+# Keep imported catalogs and dependency license texts byte-for-byte.
+1stNesting/ui/lng/*.json -text -whitespace
+**/licenses/* -text -whitespace

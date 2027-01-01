@@ -1,0 +1,7 @@
+{
+  "version": "1.05",
+  "platform": "windows-x86_64",
+  "sha256": "b910910792ef3253db283d7a39db0a890dc28f5c715340595c352345baf12111",
+  "build_origin": "Installed local 1stNesting FreeCAD CLI",
+  "source_repository": "https://github.com/ingussp/CLI-nesting"
+}

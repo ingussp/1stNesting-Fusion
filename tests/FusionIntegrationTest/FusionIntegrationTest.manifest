@@ -1,0 +1,1 @@
+{"autodeskProduct":"Fusion","type":"script","author":"1st Nesting","description":{"":"Local integration tests. Creates unsaved test documents and writes a JSON report."},"version":"0.1.0","supportedOS":"windows","editEnabled":true}

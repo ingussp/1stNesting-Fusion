@@ -1,0 +1,22 @@
+const {chromium}=require('playwright');
+const path=require('path');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({headless:true,channel:'chrome'}),page=await browser.newPage({viewport:{width:1050,height:850}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('file:///'+path.resolve(__dirname,'../1stNesting/ui/index.html').replaceAll('\\','/')+'?lang=lv');
+ const setCount=async count=>page.evaluate(n=>{const s=NestingUI.getState();s.parts=Array.from({length:n},(_,i)=>({id:'p'+i,name:'Plate '+i,quantity:1,grain:'None',rotations:'4',points:[[0,0],[100,0],[100,60],[0,60]],holes:[]}));NestingUI.applyState(s);},count);
+ await setCount(5);assert.equal(await page.locator('#parts-bottom-actions').isVisible(),false);assert.equal(await page.locator('[data-action="select_all"]').count(),1);
+ await setCount(6);assert.equal(await page.locator('#parts-bottom-actions').isVisible(),true);
+ const bottom=page.locator('#parts-bottom-actions');
+ assert.equal(await bottom.locator('[data-action="select_all"]').textContent(),'Izvēlēties/noņemt visu');
+ await bottom.locator('[data-action="select_all"]').click();assert.equal(await page.locator('[data-select]:checked').count(),6);
+ await page.locator('[data-action="select_all"]').first().click();assert.equal(await page.locator('[data-select]:checked').count(),0);
+ await page.locator('[data-select="p0"]').check();await bottom.locator('[data-action="select_all"]').click();assert.equal(await page.locator('[data-select]:checked').count(),0);
+ await page.locator('[data-select="p0"]').check();await bottom.locator('[data-action="remove_parts"]').click();
+ assert.equal(await page.locator('#parts-table tbody tr').count(),5);assert.equal(await bottom.isVisible(),false);
+ await setCount(8);await page.setViewportSize({width:430,height:850});await bottom.locator('[data-action="select_all"]').click();assert.equal(await page.locator('[data-select]:checked').count(),8);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
+ await page.screenshot({path:path.resolve(__dirname,'../../GUI-detalju-apaksejas-pogas.png'),fullPage:true});
+ await browser.close();console.log('Parts actions: 5/6 row threshold, both controls, mixed selection, remove and narrow layout passed.');
+})().catch(e=>{console.error(e);process.exit(1);});
