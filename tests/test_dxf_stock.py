@@ -138,6 +138,7 @@ class DXFStockTests(unittest.TestCase):
     def state(stock):
         return dict(schema=1,settings=dict(model.DEFAULTS,threads=1,margin=2,spacing=2),stock=[stock],parts=[dict(id='part',name='Plate',quantity=35,rotations='4',grain='None',points=[[0,0],[12,0],[12,8],[0,8]],holes=[],selectedHoles=[])])
 
+    @unittest.skipUnless((BASE/'1stNesting/clinesting/windows-x86_64/clinesting.exe').is_file(), 'Install the Windows CLI-nesting test engine (see README)')
     def test_real_nesting_avoids_the_selected_stock_hole(self):
         stock=self.read(poly(OUTER)+poly(HOLE));stock['selectedHoles']=[0]
         engine=Engine(BASE/'1stNesting/clinesting/windows-x86_64/clinesting.exe',self.root)

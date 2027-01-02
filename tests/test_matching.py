@@ -72,6 +72,7 @@ class Matching(unittest.TestCase):
             model.make_job(s,'test')
             self.assertAlmostEqual(model.area(s['parts'][-1]['points']),1240,places=4)
 
+    @unittest.skipUnless((ROOT/'clinesting/windows-x86_64/clinesting.exe').is_file(), 'Install the Windows CLI-nesting test engine (see README)')
     def test_cli(self):
         for mode in ('first','continuous','too-small'):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory(dir=SCRATCH) as tmp:

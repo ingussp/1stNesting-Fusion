@@ -1,6 +1,6 @@
 # 1stNesting for Autodesk Fusion
 
-Autodesk Fusion add-in **v1.01** for Windows, based on the [1st Nesting FreeCAD workbench](https://github.com/ingussp/1st-Nesting-Freecad).
+Autodesk Fusion add-in **v1.02** for Windows, based on the [1st Nesting FreeCAD workbench](https://github.com/ingussp/1st-Nesting-Freecad).
 
 ## Versioning
 
@@ -18,7 +18,7 @@ The root commit `First light` is version 1.00. Each subsequent commit increases 
 - Planar solid snapshots, closed sketch profiles, thickness checks, quantities, rotations and texture direction.
 - Rectangular stock with explicit width (X) / height (Y) labels, and multi-profile DXF/SVG part import. Closed contours are grouped by containment. Direct inner loops are holes and nested material islands become separate parts. Coincident copies are skipped. Open contours are rejected.
 - Direct DXF stock import into the plugin, without opening a Fusion document. An offcut editor supports selectable hole exclusions, texture direction, four longest edge dimensions, zoom and pan. The material preview shows the chosen holes and grain arrow.
-- Bundled Windows x64 CLI-nesting v1.05, fast and continuous calculation, cancellation, result previews, reconstructed solids and SVG reports.
+- Windows x64 CLI-nesting integration, fast and continuous calculation, cancellation, result previews, reconstructed solids and SVG reports.
 - Run Nesting remains clickable and explains missing active parts/material. Mixed thicknesses require confirmation before calculation.
 - Top-view CAD DXF export from the active result or the latest calculation. Includes joined bridges, exact sketch curves and visible panel machining.
 - Manual cutting bridges with sheet selection, full-width collision checks, joined solids and planar profiles. The result remains editable after reopening a local F3D archive.
@@ -30,20 +30,24 @@ Disconnected projected silhouettes remain unsupported.
 
 ## CLI-nesting on Windows x64
 
-Open **Settings** using the gear icon to see the selected executable's version, source and full path. The bundled engine works offline. Opening the panel or running a job does not contact a release server.
+Open **Settings** using the gear icon to see the selected executable's version, source and full path. Once installed, the engine works offline. Opening the panel or running a job does not contact a release server.
 
 - Choose **GitHub** to check the [CLI-nesting release](https://github.com/ingussp/CLI-nesting/releases/latest). Confirm with **Yes** to install. The add-in verifies SHA-256 and tests the binary before replacing the copy in `1stNesting/data/engines/github/`.
-- For manual installation place the trusted Windows x64 `clinesting.exe` beside `1stNesting.py`. Keep the bundled copy in its original subfolder.
+- For manual installation place the trusted Windows x64 `clinesting.exe` beside `1stNesting.py`. Download [the Windows x64 archive](https://github.com/ingussp/CLI-nesting/releases/latest/download/clinesting-windows-x86_64.tar.gz) and extract it first.
 - An existing `python -m pip install clinesting` can also supply the engine. Fusion checks the package's `binary_path()` when importable and checks standard Windows Python user, local and registered installation directories. Settings only offers updates from GitHub.
 
-Before each nesting run and GPU query, the add-in compares numeric components of each available executable's `--version` output. It skips failed probes and uses the newest working version. In a tie, priority is manual, GitHub, bundled, then pip. PyPI package numbers and executable versions may differ. The job's `session.json` records the exact executable used.
+Before each nesting run and GPU query, the add-in compares numeric components of each available executable's `--version` output. It skips failed probes and uses the newest working version. In a tie, priority is manual, GitHub, installer (bundle), then pip. PyPI package numbers and executable versions may differ. The job's `session.json` records the exact executable used.
 
 ## Install and run on Windows
 
-1. Clone or download this repository to a local folder that Fusion can read and write.
+The [Windows installer](https://1nesting.com/fusion360/) downloads the add-in and the latest CLI-nesting release separately from GitHub. It places the engine in `1stNesting/clinesting/windows-x86_64/`. The source ZIP contains only the add-in and project files.
+
+For a manual installation:
+
+1. Extract the repository ZIP into a permanent writable folder. Extract [CLI-nesting for Windows x64](https://github.com/ingussp/CLI-nesting/releases/latest/download/clinesting-windows-x86_64.tar.gz) and copy `clinesting.exe` next to `1stNesting/1stNesting.py`.
 2. Open Fusion and **Utilities → Add-Ins → Scripts and Add-Ins** (`Shift+S`).
 3. Choose **+ → Script or add-in from device** and select this repository's **`1stNesting`** folder.
-4. Run **1stNesting**, version **1.01**. The Utilities toolbar contains the nesting command and settings.
+4. Run **1stNesting**, version **1.02**. The Utilities toolbar contains the nesting command and settings.
 
 Automatic startup registers the toolbar commands without opening the panel while Fusion is still initializing. Click the nesting command when you want to begin. Running the add-in manually from Scripts and Add-Ins opens the panel immediately.
 
@@ -138,7 +142,7 @@ The diagram uses the engine's sheet orientation. Green hatching marks the single
 
 ## Development and validation
 
-Python unit tests use the standard library and the bundled CLI executable:
+Python unit tests use the standard library. For integration tests, extract the latest Windows x64 CLI-nesting release and place the executable in `1stNesting/clinesting/windows-x86_64/clinesting.exe` before running the suite. This local file is ignored by Git.
 
 ```powershell
 python -m unittest discover -s tests -p "test_*.py" -v
@@ -177,4 +181,4 @@ The Fusion-only separate-tab action has explicit translations for all 50 languag
 
 ## Licensing
 
-Original work retains the [MIT license](LICENSE). The bundled engine and dependencies retain their separate terms and notices; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and `1stNesting/clinesting/windows-x86_64/licenses/`.
+Original work retains the [MIT license](LICENSE). The separately downloaded engine and dependencies retain their separate terms and notices; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and `1stNesting/clinesting/windows-x86_64/licenses/`.

@@ -23,3 +23,8 @@ __pycache__/
 *.log
 .DS_Store
 Thumbs.db
+
+# CLI-nesting is supplied by the installer or installed locally.
+/1stNesting/clinesting.exe
+/1stNesting/clinesting/windows-x86_64/clinesting.exe
+/1stNesting/clinesting/windows-x86_64/installation.json

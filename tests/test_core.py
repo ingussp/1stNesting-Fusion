@@ -58,6 +58,7 @@ class ModelTests(unittest.TestCase):
 
 
 class EngineTests(unittest.TestCase):
+    @unittest.skipUnless((ROOT/'clinesting/windows-x86_64/clinesting.exe').is_file(), 'Install the Windows CLI-nesting test engine (see README)')
     def test_selected_aperture_in_real_nesting(self):
         import math
         def circle(x,r,n):
@@ -105,6 +106,7 @@ class EngineTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate(s)
 
+    @unittest.skipUnless((ROOT/'clinesting/windows-x86_64/clinesting.exe').is_file(), 'Install the Windows CLI-nesting test engine (see README)')
     def test_real_engine_and_isolation(self):
         with tempfile.TemporaryDirectory(dir=SCRATCH) as tmp:
             engine=Engine(ROOT/'clinesting/windows-x86_64/clinesting.exe',tmp)
@@ -119,6 +121,7 @@ class EngineTests(unittest.TestCase):
                 (Path(__file__).parent/'last-engine-result.json').write_text(json.dumps(engine.result,indent=2),encoding='utf-8')
                 engine.start(fixture());self.assertNotEqual(first,engine.folder);self.assertTrue((first/'result.json').exists())
             finally: engine.close()
+    @unittest.skipUnless((ROOT/'clinesting/windows-x86_64/clinesting.exe').is_file(), 'Install the Windows CLI-nesting test engine (see README)')
     def test_continuous_cancel(self):
         with tempfile.TemporaryDirectory(dir=SCRATCH) as tmp:
             s=fixture();s['settings']['mode']='continuous';s['settings']['roundSeconds']=.1

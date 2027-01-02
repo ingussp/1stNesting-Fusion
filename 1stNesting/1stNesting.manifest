@@ -4,7 +4,7 @@
   "id": "29c86071-882d-4fe8-b482-61c895bd401e",
   "author": "Inguss / 1st Nesting contributors",
   "description": {"": "Arrange parts on sheets and offcuts in Autodesk Fusion. Match grain direction, create cutting bridges and export DXF layouts and SVG reports."},
-  "version": "1.01",
+  "version": "1.02",
   "runOnStartup": true,
   "supportedOS": "windows",
   "editEnabled": true

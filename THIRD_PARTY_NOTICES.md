@@ -6,23 +6,20 @@ The root [MIT licence](LICENSE) covers original 1st Nesting workbench code, docu
 
 Separately sourced software retains its own terms. The root licence does not replace dependency licences or assign a licence to a separately sourced executable.
 
-## Bundled CLI-nesting executable
+## Separately installed CLI-nesting executable
 
 | Item | Identification |
 | --- | --- |
 | Source repository | [ingussp/CLI-nesting](https://github.com/ingussp/CLI-nesting) |
-| Local engine | 1.05 from the installed FreeCAD workbench. The exact build commit is unknown. |
-| Included binary | `1stNesting/clinesting/windows-x86_64/clinesting.exe` |
-| Release metadata and checksum | [installation.json](1stNesting/clinesting/windows-x86_64/installation.json) |
+| Windows release | [CLI-nesting releases](https://github.com/ingussp/CLI-nesting/releases/latest) |
+| Installer destination | `1stNesting/clinesting/windows-x86_64/clinesting.exe` |
 | Protocol | `workbench-job-v1`; see [engine source documentation](https://github.com/ingussp/CLI-nesting) |
 
-At the previously referenced source commit, CLI-nesting has no standalone licence declaration for its own engine code. The bundled files likewise provide dependency licence texts, but no separate engine licence. Its [upstream licensing section](https://github.com/ingussp/CLI-nesting/blob/cb3579d52fa5a1ae82c687198eca92eaa7d8515a/README.md#dependencies-and-licenses) describes third-party dependencies.
-
-Those dependency licences do not constitute a licence grant for the engine's original code. The 1st Nesting MIT licence therefore applies to the workbench's original work, not to this separate engine component. A licence declaration from the engine's copyright holder is still needed to make its own distribution terms explicit.
+The engine is downloaded separately. Refer to its release and source repository for the applicable terms and dependency notices. The MIT licence for this add-in covers its original work only.
 
 ## Engine dependencies
 
-Versions below are recorded in the pinned engine source documentation. Their existing complete licence texts are retained unchanged in this repository.
+These notices cover the original dependency versions. Current engine releases may use different versions. Their existing complete licence texts are retained unchanged in this repository.
 
 | Component | Version | Licence | Included full text |
 | --- | --- | --- | --- |
